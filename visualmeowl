@@ -1,0 +1,152 @@
+--// MEOW PRETTY RAIN V6
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+
+--================ GUI =================--
+
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.ResetOnSpawn = false
+
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.new(0,120,0,38)
+btn.Position = UDim2.new(0.5,-60,0.85,0)
+btn.Text = "MEOW RAIN"
+btn.TextScaled = true
+btn.BackgroundColor3 = Color3.fromRGB(40,40,40)
+btn.TextColor3 = Color3.new(1,1,1)
+btn.Parent = gui
+
+Instance.new("UICorner",btn).CornerRadius = UDim.new(0,10)
+
+-- DRAG
+local dragging=false
+local dragStart,startPos
+
+btn.InputBegan:Connect(function(i)
+	if i.UserInputType==Enum.UserInputType.MouseButton1 then
+		dragging=true
+		dragStart=i.Position
+		startPos=btn.Position
+	end
+end)
+
+btn.InputEnded:Connect(function(i)
+	if i.UserInputType==Enum.UserInputType.MouseButton1 then
+		dragging=false
+	end
+end)
+
+UIS.InputChanged:Connect(function(i)
+	if dragging and i.UserInputType==Enum.UserInputType.MouseMovement then
+		local delta=i.Position-dragStart
+		btn.Position=UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset+delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset+delta.Y
+		)
+	end
+end)
+
+--================ MEOW SYSTEM =================--
+
+local enabled = false
+
+local folder = Instance.new("Folder", workspace)
+folder.Name = "PrettyMeows"
+
+local MEOW = "rbxassetid://7072718360"
+
+-- pastel colors (mas maganda tingnan)
+local colors = {
+	Color3.fromRGB(255,200,200),
+	Color3.fromRGB(200,255,220),
+	Color3.fromRGB(200,220,255),
+	Color3.fromRGB(255,240,200),
+	Color3.fromRGB(240,200,255)
+}
+
+-- CREATE PRETTY MEOW
+local function createMeow(pos)
+
+	local part = Instance.new("Part")
+	part.Size = Vector3.new(3,3,3)
+	part.Material = Enum.Material.SmoothPlastic
+	part.Color = colors[math.random(1,#colors)]
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Anchored = false
+	part.CanCollide = true
+	part.Position = pos
+	part.Parent = folder
+
+	-- rounded illusion
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Scale = Vector3.new(1.2,1.2,1.2)
+	mesh.Parent = part
+
+	-- meow texture all sides
+	for _,face in ipairs(Enum.NormalId:GetEnumItems()) do
+		local decal = Instance.new("Decal")
+		decal.Texture = MEOW
+		decal.Face = face
+		decal.Parent = part
+	end
+
+	-- spin habang nahuhulog (extra visual + lag)
+	local bv = Instance.new("BodyAngularVelocity")
+	bv.AngularVelocity = Vector3.new(
+		math.random(-6,6),
+		math.random(-6,6),
+		math.random(-6,6)
+	)
+	bv.MaxTorque = Vector3.new(99999,99999,99999)
+	bv.Parent = part
+end
+
+-- CONTINUOUS RAIN
+task.spawn(function()
+	while true do
+		if enabled then
+			local camPos = camera.CFrame.Position
+
+			for i = 1,350 do
+				createMeow(
+					camPos + Vector3.new(
+						math.random(-220,220),
+						math.random(90,150),
+						math.random(-220,220)
+					)
+				)
+			end
+		end
+		task.wait()
+	end
+end)
+
+-- FORCE LOW FPS
+RunService.RenderStepped:Connect(function()
+	if enabled then
+		task.wait(0.6)
+	end
+end)
+
+-- TOGGLE
+btn.MouseButton1Click:Connect(function()
+
+	enabled = not enabled
+
+	if enabled then
+		btn.Text = "MEOW ON 😼"
+	else
+		btn.Text = "MEOW RAIN"
+		folder:ClearAllChildren()
+	end
+end)
